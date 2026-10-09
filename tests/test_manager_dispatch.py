@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 
-from custom_components.zendure_ha.const import DeviceState, ManagerMode, ManagerState
+from custom_components.zendure_ha.const import DeviceState, ManagerMode, ManagerState, SmartMode
 from custom_components.zendure_ha.manager import ZendureManager
 
 
@@ -170,17 +170,19 @@ async def test_power_charge_without_debounce_clears_pending_hold_off() -> None:
 
 
 _NOW = datetime(2026, 7, 24, 12, 0, 0)
+# powerChanged only corrects SmartMode.P1_GAIN of the P1 deviation per update.
+_CHARGE = int(-500 * SmartMode.P1_GAIN)
 
 
 @pytest.mark.parametrize(
     ("operation", "p1", "produced", "manual", "charge_calls", "discharge_calls"),
     [
-        (ManagerMode.MATCHING, -500, 0, 0, [call(-500, _NOW)], []),
-        (ManagerMode.MATCHING_CHARGE, -500, 0, 0, [call(-500, _NOW)], []),
+        (ManagerMode.MATCHING, -500, 0, 0, [call(_CHARGE, _NOW)], []),
+        (ManagerMode.MATCHING_CHARGE, -500, 0, 0, [call(_CHARGE, _NOW)], []),
         (ManagerMode.MATCHING_CHARGE, 500, 300, 0, [], [call(300)]),
         (ManagerMode.MATCHING_CHARGE, 500, 0, 0, [call(0, _NOW)], []),
         (ManagerMode.STORE_SOLAR, 500, 300, 0, [call(0, _NOW, debounce=False)], []),
-        (ManagerMode.STORE_SOLAR, -500, 0, 0, [call(-500, _NOW, debounce=False)], []),
+        (ManagerMode.STORE_SOLAR, -500, 0, 0, [call(_CHARGE, _NOW, debounce=False)], []),
         (ManagerMode.MANUAL, 500, 0, -800, [call(-800, _NOW, debounce=False)], []),
         (ManagerMode.MANUAL, -500, 0, 800, [], [call(800)]),
     ],
